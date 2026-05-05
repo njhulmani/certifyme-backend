@@ -738,19 +738,56 @@ document.getElementById('signupForm').addEventListener('submit', function (e) {
 });
 
 // ===== FORGOT =====
-document.getElementById('forgotForm').addEventListener('submit', function (e) {
+document.getElementById('forgotForm').addEventListener('submit', async function (e) {
     e.preventDefault();
+
     clearAllErrors('forgotForm');
     let valid = true;
+
     const email = document.getElementById('forgotEmail').value.trim();
     const captchaInput = document.getElementById('forgotCaptchaInput').value.trim();
 
-    if (!email || !isValidEmail(email)) { showError('forgotEmailErr'); document.getElementById('forgotEmail').classList.add('error'); valid = false; }
-    if (!captchaInput) { showError('forgotCaptchaErr', 'Please enter the captcha code'); valid = false; }
-    else if (captchaInput !== captchas.forgot) { showError('forgotCaptchaErr', 'Captcha does not match.'); valid = false; generateCaptcha('forgot'); }
+    // Validation
+    if (!email || !isValidEmail(email)) {
+        showError('forgotEmailErr');
+        document.getElementById('forgotEmail').classList.add('error');
+        valid = false;
+    }
 
-    if (!valid) { shakeForm('forgotForm'); return; }
-    showToast('Reset link sent to your email!');
+    if (!captchaInput) {
+        showError('forgotCaptchaErr', 'Please enter the captcha code');
+        valid = false;
+    } else if (captchaInput !== captchas.forgot) {
+        showError('forgotCaptchaErr', 'Captcha does not match.');
+        valid = false;
+        generateCaptcha('forgot');
+    }
+
+    if (!valid) {
+        shakeForm('forgotForm');
+        return;
+    }
+
+    try {
+
+        const res = await fetch("http://127.0.0.1:5000/api/auth/forgot-password", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ email })
+        });
+
+        const data = await res.json();
+
+        showToast(data.message || "If the email is registered, a reset link has been sent.");
+
+    } catch (err) {
+        console.error(err);
+        showToast("Server error");
+    }
+
+    // Reset UI
     generateCaptcha('forgot');
     this.reset();
 });
